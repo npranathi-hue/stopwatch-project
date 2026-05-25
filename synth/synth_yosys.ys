@@ -1,0 +1,35 @@
+# =============================================================================
+# File         : synth_yosys.ys
+# Description  : Yosys synthesis script for Stopwatch (open-source flow)
+# Library      : nangate45 FreePDK45 or OSU018 (adapt as needed)
+# Usage        : yosys synth_yosys.ys 2>&1 | tee reports/yosys_run.log
+# =============================================================================
+
+# Read RTL
+read_verilog -sv ../rtl/stopwatch_sub.v
+read_verilog -sv ../rtl/stopwatch_top.v
+
+# Set top module
+hierarchy -check -top stopwatch_top
+
+# Synthesis
+synth -top stopwatch_top
+
+# Technology mapping → nangate45 (FreePDK)
+# Replace with your PDK standard cell liberty
+dfflibmap -liberty /pdk/nangate45/stdcell/NangateOpenCellLibrary.lib
+abc -liberty /pdk/nangate45/stdcell/NangateOpenCellLibrary.lib \
+    -constr ../constraints/stopwatch.sdc
+
+# Clean up
+clean
+
+# Reports
+tee -o reports/yosys_area.rpt stat -liberty /pdk/nangate45/stdcell/NangateOpenCellLibrary.lib
+
+# Write outputs
+write_verilog -noattr outputs/stopwatch_top_yosys_netlist.v
+write_json    outputs/stopwatch_top.json
+
+# Show schematic (optional — comment out in batch runs)
+# show -format svg -prefix outputs/schematic stopwatch_top

@@ -1,0 +1,64 @@
+# =============================================================================
+# File         : stopwatch.upf
+# Description  : Unified Power Format — Power Intent for Stopwatch
+# Standard     : IEEE 1801-2015 (UPF 2.1)
+# =============================================================================
+
+# =============================================================================
+# 1. SUPPLY NETWORK
+# =============================================================================
+# Primary supply — core logic
+create_supply_net  VDD  -domain PDcore
+create_supply_net  VSS  -domain PDcore
+
+# Supply port on the top level
+create_supply_port VDD  -direction in -domain PDcore
+create_supply_port VSS  -direction in -domain PDcore
+
+# Connect supply nets to ports
+connect_supply_net VDD -ports {VDD}
+connect_supply_net VSS -ports {VSS}
+
+# =============================================================================
+# 2. POWER DOMAIN
+# =============================================================================
+create_power_domain PDcore \
+    -elements {.} \
+    -supply   {primary VDD VSS}
+
+# =============================================================================
+# 3. POWER STATE TABLE
+# =============================================================================
+add_power_state PDcore \
+    -state ON  {-supply_expr {VDD == {FULL_ON 0.9} && VSS == {FULL_ON 0.0}}} \
+    -state OFF {-supply_expr {VDD == {OFF}}}
+
+# =============================================================================
+# 4. LEVEL SHIFTERS (not needed — single domain, but good practice)
+# =============================================================================
+# None required for single-domain design
+
+# =============================================================================
+# 5. ISOLATION CELLS (not needed — no power gating in this design)
+# =============================================================================
+# None required
+
+# =============================================================================
+# 6. ALWAYS-ON CELLS
+# =============================================================================
+# Reset synchronizers must be always-on
+set_scope /stopwatch_top
+set_port_attributes -ports {rst_n} -attribute {always_on true}
+
+# =============================================================================
+# 7. RETENTION REGISTERS (optional — for future low-power extension)
+# =============================================================================
+# If sleep mode is added later, the lap register should be retention
+# set_retention_control PDcore \
+#     -domain PDcore \
+#     -save_signal   {sleep_n  posedge} \
+#     -restore_signal {sleep_n negedge}
+
+# =============================================================================
+# End of UPF
+# =============================================================================
